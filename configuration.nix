@@ -62,7 +62,8 @@
     git
     gh
     brightnessctl # Screen brightness keys
-    catppuccin-cursors.mochaMauve # Nocturne cursor
+    catppuccin-cursors.mochaMauve # Previous cursor
+    catppuccin-cursors.mochaLight # Nocturne foreground cursor
     kitty       # Terminal (Super + Q in Hyprland)
     waybar      # Top status bar
     wofi        # App launcher
