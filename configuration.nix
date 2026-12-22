@@ -74,9 +74,29 @@
     (writeShellScriptBin "nix-switch" ''
       exec /run/wrappers/bin/sudo /run/current-system/sw/bin/nixos-rebuild switch --flake /home/brian/nixos-config#nixos
     '')
+    (writeShellScriptBin "nocturne-capture-geometry" ''
+      set -eu
+      case "''${1:-region}" in
+        region) exec ${pkgs.slurp}/bin/slurp ;;
+        window) hyprctl -j clients | ${pkgs.jq}/bin/jq -r '.[] | select(.mapped == true and .hidden == false) | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' | ${pkgs.slurp}/bin/slurp -r ;;
+        screen) exec ${pkgs.slurp}/bin/slurp -o -r ;;
+        *) exit 2 ;;
+      esac
+    '')
+    (writeShellScriptBin "nocturne-capture-menu" ''
+      set -eu
+      kind="''${1:-screenshot}"
+      if [ "$kind" = recording ] && systemctl --user is-active --quiet nocturne-screen-recording; then
+        exec nocturne-record
+      fi
+      case "$kind" in screenshot|recording) ;; *) exit 2 ;; esac
+      choice="$(printf '%s\n' 'Region' 'Window' 'Full screen' | ${pkgs.wofi}/bin/wofi --dmenu --prompt "''${kind^}" --lines 3)" || exit 0
+      case "$choice" in 'Region') mode=region ;; 'Window') mode=window ;; 'Full screen') mode=screen ;; *) exit 0 ;; esac
+      if [ "$kind" = screenshot ]; then exec nocturne-screenshot "$mode"; else exec nocturne-record "$mode"; fi
+    '')
     (writeShellScriptBin "nocturne-screenshot" ''
       set -eu
-      region="$(${pkgs.slurp}/bin/slurp)" || exit 0
+      region="$(nocturne-capture-geometry "''${1:-region}")" || exit 0
       mkdir -p "$HOME/Pictures/Screenshots"
       file="$HOME/Pictures/Screenshots/Screenshot-$(date +%Y%m%d-%H%M%S-%N).png"
       ${pkgs.grim}/bin/grim -g "$region" "$file"
@@ -90,7 +110,7 @@
         systemctl --user kill --kill-whom=main --signal=SIGINT "$unit"
         ${pkgs.libnotify}/bin/notify-send "Screen recording stopped" "Saved in Videos/Recordings"
       else
-        region="$(${pkgs.slurp}/bin/slurp)" || exit 0
+        region="$(nocturne-capture-geometry "''${1:-region}")" || exit 0
         mkdir -p "$HOME/Videos/Recordings"
         file="$HOME/Videos/Recordings/Recording-$(date +%Y%m%d-%H%M%S-%N).mp4"
         systemd-run --user --collect --unit="$unit" --setenv="WAYLAND_DISPLAY=''${WAYLAND_DISPLAY:-wayland-1}" ${pkgs.wf-recorder}/bin/wf-recorder -g "$region" -f "$file"
