@@ -50,6 +50,8 @@
     withUWSM = true;
     xwayland.enable = true;
   };
+  # Enable the locker and its PAM authentication without enabling idle locking.
+  security.pam.services.hyprlock = {};
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
   # 3. DoD CAC smart card support & Firefox security module
@@ -117,9 +119,30 @@
         ${pkgs.libnotify}/bin/notify-send "Screen recording started" "Alt+Print stops recording; no audio"
       fi
     '')
+    (writeShellScriptBin "nocturne-session-action" ''
+      set -eu
+      action="''${1:-}"
+      case "$action" in
+        lock) exec ${pkgs.hyprlock}/bin/hyprlock ;;
+        logout|restart|shutdown) ;;
+        *) exit 2 ;;
+      esac
+      answer="$(printf '%s\n' "Cancel" "Confirm $action" | ${pkgs.wofi}/bin/wofi --dmenu --prompt "Confirm $action?" --lines 2)" || exit 0
+      [ "$answer" = "Confirm $action" ] || exit 0
+      case "$action" in
+        logout) exec uwsm stop ;;
+        restart) exec systemctl reboot ;;
+        shutdown) exec systemctl poweroff ;;
+      esac
+    '')
+    (makeDesktopItem { name = "nocturne-lock"; desktopName = "Lock Screen"; exec = "nocturne-session-action lock"; icon = "system-lock-screen"; categories = [ "System" ]; })
+    (makeDesktopItem { name = "nocturne-logout"; desktopName = "Log Out"; exec = "nocturne-session-action logout"; icon = "system-log-out"; categories = [ "System" ]; })
+    (makeDesktopItem { name = "nocturne-restart"; desktopName = "Restart"; exec = "nocturne-session-action restart"; icon = "system-reboot"; categories = [ "System" ]; })
+    (makeDesktopItem { name = "nocturne-shutdown"; desktopName = "Shut Down"; exec = "nocturne-session-action shutdown"; icon = "system-shutdown"; categories = [ "System" ]; })
     appimage-run
     git
     gh
+    hyprlock      # Manual screen lock
     grim          # Wayland screenshots
     slurp         # Select a screen region
     wl-clipboard  # Wayland clipboard
