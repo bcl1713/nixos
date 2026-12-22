@@ -149,6 +149,7 @@
     (makeDesktopItem { name = "nocturne-lock"; desktopName = "Lock Screen"; exec = "nocturne-session-action lock"; icon = "system-lock-screen"; categories = [ "System" ]; })
     (makeDesktopItem { name = "nocturne-logout"; desktopName = "Log Out"; exec = "nocturne-session-action logout"; icon = "system-log-out"; categories = [ "System" ]; })
     (makeDesktopItem { name = "nocturne-restart"; desktopName = "Restart"; exec = "nocturne-session-action restart"; icon = "system-reboot"; categories = [ "System" ]; })
+    (makeDesktopItem { name = "nocturne-reboot"; desktopName = "Reboot"; exec = "nocturne-session-action restart"; icon = "system-reboot"; categories = [ "System" ]; })
     (makeDesktopItem { name = "nocturne-shutdown"; desktopName = "Shut Down"; exec = "nocturne-session-action shutdown"; icon = "system-shutdown"; categories = [ "System" ]; })
     appimage-run
     git
