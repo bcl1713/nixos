@@ -20,7 +20,18 @@
 
   # Bootloader
   boot.loader.systemd-boot.enable = true;
+  # Standard UEFI text mode is more legible on the high-DPI display.
+  boot.loader.systemd-boot.consoleMode = "0";
   boot.loader.efi.canTouchEfiVariables = true;
+
+  # Match the Nocturne terminal palette on Linux virtual consoles.
+  console.earlySetup = true;
+  console.colors = [
+    "181926" "f7768e" "9ece6a" "e0af68"
+    "7aa2f7" "bb9af7" "7dcfff" "cdd6f4"
+    "565f89" "f7768e" "9ece6a" "e0af68"
+    "7aa2f7" "bb9af7" "7dcfff" "dfe6f5"
+  ];
 
   # Leave commented out so nixos-hardware supplies the patched linux-surface kernel
   # boot.kernelPackages = pkgs.linuxPackages_latest;
