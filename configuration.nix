@@ -74,9 +74,36 @@
     (writeShellScriptBin "nix-switch" ''
       exec /run/wrappers/bin/sudo /run/current-system/sw/bin/nixos-rebuild switch --flake /home/brian/nixos-config#nixos
     '')
+    (writeShellScriptBin "nocturne-screenshot" ''
+      set -eu
+      region="$(${pkgs.slurp}/bin/slurp)" || exit 0
+      mkdir -p "$HOME/Pictures/Screenshots"
+      file="$HOME/Pictures/Screenshots/Screenshot-$(date +%Y%m%d-%H%M%S-%N).png"
+      ${pkgs.grim}/bin/grim -g "$region" "$file"
+      ${pkgs.wl-clipboard}/bin/wl-copy --type image/png < "$file"
+      ${pkgs.libnotify}/bin/notify-send "Screenshot saved and copied" "$file"
+    '')
+    (writeShellScriptBin "nocturne-record" ''
+      set -eu
+      unit=nocturne-screen-recording
+      if systemctl --user is-active --quiet "$unit"; then
+        systemctl --user kill --kill-whom=main --signal=SIGINT "$unit"
+        ${pkgs.libnotify}/bin/notify-send "Screen recording stopped" "Saved in Videos/Recordings"
+      else
+        region="$(${pkgs.slurp}/bin/slurp)" || exit 0
+        mkdir -p "$HOME/Videos/Recordings"
+        file="$HOME/Videos/Recordings/Recording-$(date +%Y%m%d-%H%M%S-%N).mp4"
+        systemd-run --user --collect --unit="$unit" --setenv="WAYLAND_DISPLAY=''${WAYLAND_DISPLAY:-wayland-1}" ${pkgs.wf-recorder}/bin/wf-recorder -g "$region" -f "$file"
+        ${pkgs.libnotify}/bin/notify-send "Screen recording started" "Alt+Print stops recording; no audio"
+      fi
+    '')
     appimage-run
     git
     gh
+    grim          # Wayland screenshots
+    slurp         # Select a screen region
+    wl-clipboard  # Wayland clipboard
+    wf-recorder   # Wayland screen recording
     brightnessctl # Screen brightness keys
     catppuccin-cursors.mochaMauve # Previous cursor
     catppuccin-cursors.mochaLight # Nocturne foreground cursor
