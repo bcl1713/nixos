@@ -31,6 +31,15 @@
 
   # Tailscale VPN for home + away connectivity to forge
   services.tailscale.enable = true;
+  services.openssh = {
+    enable = true;
+    openFirewall = false;
+    settings = { PasswordAuthentication = false; KbdInteractiveAuthentication = false; PermitRootLogin = "no"; };
+  };
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
+  networking.firewall.extraCommands = ''
+    iptables -A nixos-fw -p tcp -s 10.10.50.30 --dport 22 -j nixos-fw-accept
+  '';
 
   # Surface Book 3 hardware & touchscreen/pen support
   hardware.microsoft-surface.kernelVersion = "stable";
@@ -50,7 +59,14 @@
   '';
   programs.firefox = {
     enable = true;
-    policies.SecurityDevices."p11-kit-proxy" = "${pkgs.p11-kit}/lib/p11-kit-proxy.so";
+    policies = {
+      SecurityDevices."p11-kit-proxy" = "${pkgs.p11-kit}/lib/p11-kit-proxy.so";
+      OfferToSaveLogins = false;
+      ExtensionSettings."{446900e4-71c2-419f-a6a7-df9c091e268b}" = {
+        installation_mode = "normal_installed";
+        install_url = "https://addons.mozilla.org/firefox/downloads/latest/bitwarden-password-manager/latest.xpi";
+      };
+    };
   };
 
   # 4. Essential desktop utilities, CAC tools, and Bitwarden
@@ -118,6 +134,7 @@
     isNormalUser = true;
     description = "Brian Lucas";
     extraGroups = [ "networkmanager" "wheel" "surface-control" ];
+    openssh.authorizedKeys.keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBjzyzs8dhmprDCH6j5dZPH9y3eNkgKoiauwe5LcFj8w" ];
     packages = with pkgs; [
       # thunderbird
     ];
