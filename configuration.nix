@@ -130,7 +130,7 @@
       answer="$(printf '%s\n' "Cancel" "Confirm $action" | ${pkgs.wofi}/bin/wofi --dmenu --prompt "Confirm $action?" --lines 2)" || exit 0
       [ "$answer" = "Confirm $action" ] || exit 0
       case "$action" in
-        logout) exec uwsm stop ;;
+        logout) exec hyprctl dispatch 'hl.dsp.exit()' ;;
         restart) exec systemctl reboot ;;
         shutdown) exec systemctl poweroff ;;
       esac
