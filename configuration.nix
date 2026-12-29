@@ -3,6 +3,7 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ./nocturne-screensaver.nix
   ];
 
   # Modern Nix Commands
@@ -65,6 +66,14 @@
   security.pam.services.hyprlock = {};
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
+  # Match the Surface keyboard to its internal touchpad for libinput DWT.
+  environment.etc."libinput/local-overrides.quirks".text = ''
+    [Microsoft Surface 09AE Keyboard]
+    MatchUdevType=keyboard
+    MatchName=Microsoft Surface 045E:09AE
+    AttrKeyboardIntegration=internal
+  '';
+
   # 3. DoD CAC smart card support & Firefox security module
   services.pcscd.enable = true;
   environment.etc."pkcs11/modules/opensc-pkcs11".text = ''
@@ -83,7 +92,10 @@
   };
 
   # 4. Essential desktop utilities, CAC tools, and Bitwarden
+  hardware.rtl-sdr.enable = true;
+
   environment.systemPackages = with pkgs; [
+    gqrx
     (writeShellScriptBin "nix-switch" ''
       exec /run/wrappers/bin/sudo /run/current-system/sw/bin/nixos-rebuild switch --flake /home/brian/nixos-config#nixos
     '')
@@ -109,10 +121,14 @@
     '')
     (writeShellScriptBin "nocturne-screenshot" ''
       set -eu
-      region="$(nocturne-capture-geometry "''${1:-region}")" || exit 0
       mkdir -p "$HOME/Pictures/Screenshots"
       file="$HOME/Pictures/Screenshots/Screenshot-$(date +%Y%m%d-%H%M%S-%N).png"
-      ${pkgs.grim}/bin/grim -g "$region" "$file"
+      if [ "''${1:-region}" = full ]; then
+        ${pkgs.grim}/bin/grim "$file"
+      else
+        region="$(nocturne-capture-geometry "''${1:-region}")" || exit 0
+        ${pkgs.grim}/bin/grim -g "$region" "$file"
+      fi
       ${pkgs.wl-clipboard}/bin/wl-copy --type image/png < "$file"
       ${pkgs.libnotify}/bin/notify-send "Screenshot saved and copied" "$file"
     '')
@@ -140,6 +156,14 @@
       esac
       answer="$(printf '%s\n' "Cancel" "Confirm $action" | ${pkgs.wofi}/bin/wofi --dmenu --prompt "Confirm $action?" --lines 2)" || exit 0
       [ "$answer" = "Confirm $action" ] || exit 0
+      # Close Hermes normally before leaving the graphical session. If it
+      # cannot exit, keep the session alive rather than discarding work.
+      hermes_launcher="$(readlink -f /run/current-system/sw/bin/hermes-desktop)"
+      hermes_app="''${hermes_launcher%/bin/hermes-desktop}/share/hermes-desktop"
+      if ! ${pkgs.python3}/bin/python3 ${./hermes-prelogout.py} "$hermes_app"; then
+        ${pkgs.libnotify}/bin/notify-send -u critical "Session action cancelled" "Hermes did not close. Check its window on workspace 10."
+        exit 1
+      fi
       case "$action" in
         logout) exec hyprctl dispatch 'hl.dsp.exit()' ;;
         restart) exec systemctl reboot ;;
@@ -152,6 +176,7 @@
     (makeDesktopItem { name = "nocturne-reboot"; desktopName = "Reboot"; exec = "nocturne-session-action restart"; icon = "system-reboot"; categories = [ "System" ]; })
     (makeDesktopItem { name = "nocturne-shutdown"; desktopName = "Shut Down"; exec = "nocturne-session-action shutdown"; icon = "system-shutdown"; categories = [ "System" ]; })
     appimage-run
+    btop
     git
     gh
     hyprlock      # Manual screen lock
@@ -171,6 +196,7 @@
     opensc      # CAC middleware
     pcsc-tools  # Reader diagnostic tool
     bitwarden-desktop
+    signal-desktop
   ];
 
   # Timezone & Locale
