@@ -51,6 +51,8 @@
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
   networking.firewall.extraCommands = ''
     iptables -A nixos-fw -p tcp -s 10.10.50.30 --dport 22 -j nixos-fw-accept
+    # GQRX remote control is unauthenticated; allow Forge only.
+    iptables -A nixos-fw -p tcp -s 10.10.50.30 --dport 7356 -j nixos-fw-accept
   '';
 
   # Surface Book 3 hardware & touchscreen/pen support
