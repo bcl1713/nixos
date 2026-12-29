@@ -95,7 +95,15 @@
   hardware.rtl-sdr.enable = true;
 
   environment.systemPackages = with pkgs; [
-    gqrx
+    # Avoid the UHD discovery deadlock; retain RTL-SDR support.
+    (gqrx.overrideAttrs (old: {
+      buildInputs = map (p:
+        if p == gnuradioMinimal.pkgs.osmosdr then
+          p.overrideAttrs (osmo: {
+            cmakeFlags = osmo.cmakeFlags ++ [ "-DENABLE_UHD=OFF" "-DENABLE_SOAPY=OFF" ];
+          })
+        else p) old.buildInputs;
+    }))
     (writeShellScriptBin "nix-switch" ''
       exec /run/wrappers/bin/sudo /run/current-system/sw/bin/nixos-rebuild switch --flake /home/brian/nixos-config#nixos
     '')
